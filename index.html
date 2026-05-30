@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Atestado de Capacidade Técnica - Enterprise</title>
+    <style>
+        :root {
+            --primary-color: #0f172a;
+            --accent-color: #2563eb;
+            --success-color: #16a34a;
+            --info-color: #0891b2;
+            --danger-color: #ef4444;
+            --print-color: #475569;
+            --bg-color: #f1f5f9;
+            --form-bg: #ffffff;
+            --border-color: #cbd5e1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 40px 20px;
+            /* Proteção visual básica contra seleção de texto acidental fora do form */
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Container do Formulário de Edição */
+        .form-container {
+            width: 100%;
+            max-width: 900px;
+            background: var(--form-bg);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            margin: 0 auto 50px auto;
+            border: 1px solid #e2e8f0;
+            user-select: text; /* Permite selecionar texto apenas nos campos de preenchimento */
+            -webkit-user-select: text;
+        }
+
+        .form-title {
+            color: var(--primary-color);
+            font-size: 1.75rem;
+            font-weight: 800;
+            margin-top: 0;
+            margin-bottom: 6px;
+            letter-spacing: -0.5px;
+        }
+
+        .form-subtitle {
+            font-size: 0.95rem;
+            color: #64748b;
+            margin-bottom: 30px;
+        }
+
+        .section-header-form {
+            color: var(--accent-color);
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #edf2f7;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 15px;
+        }
+
+        .col-12 { grid-column: span 12; }
+        .col-6 { grid-column: span 6; }
+        .col-4 { grid-column: span 4; }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        input, textarea {
+            padding: 11px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            background-color: #f8fafc;
+            color: #0f172a;
+            transition: all 0.2s ease;
+        }
+
+        input:focus, textarea:focus {
+            border-color: var(--accent-color);
+            background-color: #fff;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        input.invalid-val {
+            border-color: var(--danger-color) !important;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
+        }
+
+        .error-msg {
+            color: var(--danger-color);
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 4px;
+            display: none;
+        }
+
+        /* Painel Operacional de Botões */
+        .btn-box {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid #edf2f7;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: flex-start;
+        }
+
+        button {
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        button:disabled { opacity: 0.6; cursor: not-allowed !important; }
+        .btn-pdf { background-color: var(--accent-color); }
+        .btn-pdf:hover:not(:disabled) { background-color: #1d4ed8; box-shadow: 0 6px 12px rgba(37, 99, 235, 0.2); }
+        .btn-export { background-color: var(--success-color); }
+        .btn-export:hover { background-color: #15803d; box-shadow: 0 6px 12px rgba(22, 163, 74, 0.2); }
+        .btn-import { background-color: var(--info-color); }
+        .btn-import:hover { background-color: #0e7490; box-shadow: 0 6px 12px rgba(8, 145, 178, 0.2); }
+
+        #fileInput { display: none; }
+
+        /* ==================================================================
+           ARQUITETURA DE IMPRESSÃO COMPACTADA COM ESPAÇO DE ASSINATURA AJUSTADO
+           ================================================================== */
+        .pdf-wrapper {
+            box-sizing: border-box;
+            width: 190mm !important; 
+            max-width: 190mm !important;
+            height: 265mm !important; 
+            max-height: 265mm !important;
+            overflow: hidden !important; 
+            background-color: #ffffff !important;
+            color: #000000 !important;
+            font-family: 'Times New Roman', Times, serif !important;
+            line-height: 1.3 !important; 
+            font-size: 11pt !important;
+            margin: 0 auto !important;
+            padding: 0 !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+        }
+
+        .pdf-header {
+            text-align: center !important;
+            margin: 0 0 15px 0 !important; 
+            padding: 0 !important;
+            width: 100%;
+        }
+
+        .pdf-header h1 {
+            font-size: 16pt !important;
+            font-weight: bold !important;
+            text-transform: uppercase !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            color: #000000 !important;
+            letter-spacing: 0.5px;
+        }
+
+        .pdf-content {
+            width: 100%;
+        }
+
+        .pdf-content p {
+            text-indent: 2.0cm !important;
+            text-align: justify !important;
+            margin: 0 0 6px 0 !important; 
+        }
+
+        .pdf-section-title {
+            font-weight: bold !important;
+            text-transform: uppercase !important;
+            font-size: 11pt !important;
+            border-bottom: 1.5px solid #000000 !important;
+            margin: 8px 0 4px 0 !important; 
+            padding-bottom: 2px !important;
+        }
+
+        .pdf-table-data {
+            width: 100%;
+            border-collapse: collapse !important;
+            margin-bottom: 2px !important;
+        }
+
+        .pdf-table-data td {
+            padding: 1px 0 !important; 
+            vertical-align: top !important;
+            font-size: 11pt !important;
+            color: #000000 !important;
+        }
+
+        .pdf-label-cell {
+            font-weight: bold !important;
+            width: 155px !important;
+            white-space: nowrap !important;
+        }
+
+        .pdf-emissao {
+            text-align: center !important;
+            margin: 15px 0 0 0 !important; 
+            font-weight: normal !important;
+        }
+
+        .pdf-signature-container {
+            width: 100% !important;
+            margin-top: 40mm !important; 
+            text-align: center !important;
+            padding: 0 !important;
+        }
+
+        .pdf-signature-box {
+            display: inline-block !important;
+            width: 65% !important;
+            text-align: center !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+
+        .pdf-sig-line {
+            border-top: 1px solid #000000 !important;
+            width: 100% !important;
+            margin-bottom: 4px !important;
+        }
+
+        .pdf-sig-name { font-weight: bold !important; font-size: 11pt !important; margin: 0 !important; padding: 0 !important;}
+        .pdf-sig-sub { font-size: 10pt !important; margin: 1px 0 0 0 !important; padding: 0 !important; }
+         
+        .pdf-sig-last { margin: 0 !important; padding: 0 !important; border: none !important; }
+
+        /* Espelhamento para a Janela de Impressão do Sistema */
+        @media print {
+            html, body { height: 100% !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; }
+            body * { visibility: hidden; }
+            .print-window-active, .print-window-active * { visibility: visible; }
+            .print-window-active { position: absolute; left: 10mm; top: 10mm; width: 190mm !important; max-height: 265mm !important; overflow: hidden !important; }
+            @page { size: A4 portrait; margin: 0 !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="form-container">
+        <div class="form-title">Gerador de Atestado de Capacidade Técnica</div>
+        <div class="form-subtitle">DESENVOLVIDA POR DANILTON DA SILVA ALMEIDA wa.me/+559998150999 .</div>
+         
+        <form id="atestadoForm">
+            <div class="section-header-form">1. Dados da Empresa Contratante e Responsável Signatário</div>
+            <div class="form-grid">
+                <div class="form-group col-12">
+                    <label>Razão Social / Nome da Contratante:</label>
+                    <input type="text" id="f_cli_nome" value="" required>
+                </div>
+                <div class="form-group col-12">
+                    <label>Endereço Completo:</label>
+                    <input type="text" id="f_cli_endereco" value="" required>
+                </div>
+                <div class="form-group col-4">
+                    <label>CNPJ da Contratante:</label>
+                    <input type="text" id="f_cli_cnpj" value="" oninput="mascaraCNPJ(this)" onblur="validarCampoDocumento(this, 'cnpj')" required>
+                    <span class="error-msg">CNPJ Inválido</span>
+                </div>
+                <div class="form-group col-4">
+                    <label>Inscrição Estadual:</label>
+                    <input type="text" id="f_cli_ie" value="" required>
+                </div>
+                <div class="form-group col-4">
+                    <label>Telefone:</label>
+                    <input type="text" id="f_cli_telefone" value="" required>
+                </div>
+                <div class="form-group col-8">
+                    <label>Nome do Responsável pela Contratante (Quem vai assinar):</label>
+                    <input type="text" id="f_cli_resp_nome" value="" required>
+                </div>
+                <div class="form-group col-4">
+                    <label>CPF do Responsável:</label>
+                    <input type="text" id="f_cli_resp_cpf" value="" oninput="mascaraCPF(this)" onblur="validarCampoDocumento(this, 'cpf')" required>
+                    <span class="error-msg">CPF Inválido</span>
+                </div>
+            </div>
+
+            <div class="section-header-form">2. Dados da Empresa Contratada (Prestadora Avaliada)</div>
+            <div class="form-grid">
+                <div class="form-group col-12">
+                    <label>Razão Social / Nome da Contratada:</label>
+                    <input type="text" id="f_prod_nome" value="" required>
+                </div>
+                <div class="form-group col-12">
+                    <label>Endereço Completo:</label>
+                    <input type="text" id="f_prod_endereco" value="" required>
+                </div>
+                <div class="form-group col-4">
+                    <label>CNPJ da Contratada:</label>
+                    <input type="text" id="f_prod_cnpj" value="" oninput="mascaraCNPJ(this)" onblur="validarCampoDocumento(this, 'cnpj')" required>
+                    <span class="error-msg">CNPJ Inválido</span>
+                </div>
+                <div class="form-group col-4">
+                    <label>Inscrição Estadual:</label>
+                    <input type="text" id="f_prod_ie" value="" required>
+                </div>
+                <div class="form-group col-4">
+                    <label>Telefone:</label>
+                    <input type="text" id="f_prod_telefone" value="" required>
+                </div>
+            </div>
+
+            <div class="section-header-form">3. Período, Execução e Emissão</div>
+            <div class="form-grid">
+                <div class="form-group col-6">
+                    <label>Data de Início da Prestação:</label>
+                    <input type="text" id="f_servico_inicio" value="" required>
+                </div>
+                <div class="form-group col-6">
+                    <label>Data de Término / Situação:</label>
+                    <input type="text" id="f_servico_fim" value="" required>
+                </div>
+                <div class="form-group col-12">
+                    <label>Descrição dos Serviços Executados:</label>
+                    <textarea id="f_servicos_desc" rows="3" required></textarea>
+                </div>
+                <div class="form-group col-6">
+                    <label>Cidade de Emissão:</label>
+                    <input type="text" id="f_emissao_cidade" value="" required>
+                </div>
+                <div class="form-group col-6">
+                    <label>Data de Emissão (Por Extenso):</label>
+                    <input type="text" id="f_emissao_data" value="" required>
+                </div>
+            </div>
+
+            <div class="btn-box">
+                <button type="button" class="btn-pdf" onclick="dispararImpressaoNativa()">Gerar PDF Perfeito (Windows Print)</button>
+                <button type="button" class="btn-export" onclick="exportarDadosJSON()">Exportar Backup (.JSON)</button>
+                <button type="button" class="btn-import" onclick="document.getElementById('fileInput').click()">Importar Backup (.JSON)</button>
+                <input type="file" id="fileInput" accept=".json" onchange="importarDadosJSON(event)">
+            </div>
+        </form>
+    </div>
+
+    <script>
+        function limparTexto(texto) {
+            if (!texto) return '';
+            return texto.toString().replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+        // ==================================================================
+        // SISTEMA DE SEGURANÇA E MONITORAMENTO CONTRA INSPECIONAR / COPIAR
+        // ==================================================================
+        let chaveMestraLiberada = false;
+        const SENHA_CORRETA = "080.650.036-05"; // MODIFIQUE AQUI PARA A SENHA QUE VOCÊ QUISER
+
+        function solicitarAcessoDesenvolvedor() {
+            if (chaveMestraLiberada) return true;
+            let tentativa = prompt("Acesso Protegido. Digite a credencial para liberar as ferramentas de inspeção:");
+            if (tentativa === SENHA_CORRETA) {
+                chaveMestraLiberada = true;
+                alert("Ferramentas liberadas com sucesso nesta sessão.");
+                return true;
+            } else {
+                alert("Credencial inválida. Acesso ao código fonte bloqueado.");
+                return false;
+            }
+        }
+
+        // 1. Bloqueia o Clique do Botão Direito (Menu de Contexto)
+        document.addEventListener('contextmenu', function(e) {
+            if (!chaveMestraLiberada) {
+                e.preventDefault();
+                solicitarAcessoDesenvolvedor();
+            }
+        });
+
+        // 2. Bloqueia os Atalhos de Teclado mais comuns (F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+U)
+        document.addEventListener('keydown', function(e) {
+            if (chaveMestraLiberada) return;
+
+            // F12
+            if (e.key === "F12") {
+                e.preventDefault();
+                solicitarAcessoDesenvolvedor();
+            }
+            // Ctrl + Shift + I ou J ou C
+            if (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i' || e.key === 'J' || e.key === 'j' || e.key === 'C' || e.key === 'c')) {
+                e.preventDefault();
+                solicitarAcessoDesenvolvedor();
+            }
+            // Ctrl + U (Ver código fonte da página)
+            if (e.ctrlKey && (e.key === 'U' || e.key === 'u')) {
+                e.preventDefault();
+                solicitarAcessoDesenvolvedor();
+            }
+            // Ctrl + S (Evitar salvar a página no computador)
+            if (e.ctrlKey && (e.key === 'S' || e.key === 's')) {
+                e.preventDefault();
+            }
+        });
+
+        // 3. Armadilha de Debugger (Caso o espertinho abra o console pelas opções do navegador, isso congela a página)
+        setInterval(function() {
+            if (!chaveMestraLiberada) {
+                (function() {
+                    return false;
+                }
+                ['constructor']('debugger')());
+            }
+        }, 200);
+
+
+        // ==================================================================
+        // MECÂNICAS DE FORMULÁRIO E UTILITÁRIOS
+        // ==================================================================
+        function mascaraCNPJ(campo) {
+            let v = campo.value.replace(/\D/g, "");
+            if (v.length > 14) v = v.substring(0, 14);
+            v = v.replace(/^(\d{2})(\d)/, "$1.$2");
+            v = v.replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3");
+            v = v.replace(/\.(\d{3})(\d)/, ".$1/$2");
+            v = v.replace(/(\d{4})(\d)/, "$1-$2");
+            campo.value = v;
+        }
+
+        function mascaraCPF(campo) {
+            let v = campo.value.replace(/\D/g, "");
+            if (v.length > 11) v = v.substring(0, 11);
+            v = v.replace(/(\d{3})(\d)/, "$1.$2");
+            v = v.replace(/(\d{3})\.(\d{3})(\d)/, "$1.$2.$3");
+            v = v.replace(/(\d{3})\.(\d{3})\.(\d{3})(\d)/, "$1-$2");
+            campo.value = v;
+        }
+
+        function validarCPF(cpf) {
+            cpf = cpf.replace(/\D/g, '');
+            if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
+            let soma = 0, resto;
+            for (let i = 1; i <= 9; i++) soma = soma + parseInt(cpf.substring(i-1, i)) * (11 - i);
+            resto = (soma * 10) % 11;
+            if ((resto == 10) || (resto == 11)) resto = 0;
+            if (resto != parseInt(cpf.substring(9, 10))) return false;
+            soma = 0;
+            for (let i = 1; i <= 10; i++) soma = soma + parseInt(cpf.substring(i-1, i)) * (12 - i);
+            resto = (soma * 10) % 11;
+            if ((resto == 10) || (resto == 11)) resto = 0;
+            return resto == parseInt(cpf.substring(10, 11));
+        }
+
+        function validarCNPJ(cnpj) {
+            cnpj = cnpj.replace(/\D/g, '');
+            if (cnpj.length !== 14 || /^(\d)\1+$/.test(cnpj)) return false;
+            let tamanho = cnpj.length - 2;
+            let numeros = cnpj.substring(0, tamanho);
+            let digitos = cnpj.substring(tamanho);
+            let soma = 0, pos = tamanho - 7;
+            for (let i = tamanho; i >= 1; i--) {
+                soma += numeros.charAt(tamanho - i) * pos--;
+                if (pos < 2) pos = 9;
+            }
+            let resultado = soma % 11 < 2 ? 0 : 11 - (soma % 11);
+            if (resultado != digitos.charAt(0)) return false;
+            tamanho = tamanho + 1;
+            numeros = cnpj.substring(0, tamanho);
+            soma = 0; pos = tamanho - 7;
+            for (let i = tamanho; i >= 1; i--) {
+                soma += numeros.charAt(tamanho - i) * pos--;
+                if (pos < 2) pos = 9;
+            }
+            resultado = soma % 11 < 2 ? 0 : 11 - (soma % 11);
+            return resultado == digitos.charAt(1);
+        }
+
+        function validarCampoDocumento(campo, tipo) {
+            const errorSpan = campo.nextElementSibling;
+            let valido = tipo === 'cpf' ? validarCPF(campo.value) : validarCNPJ(campo.value);
+            if (!valido && campo.value.trim() !== "") {
+                campo.classList.add('invalid-val');
+                errorSpan.style.display = 'block';
+                return false;
+            } else {
+                campo.classList.remove('invalid-val');
+                errorSpan.style.display = 'none';
+                return true;
+            }
+        }
+
+        function exportarDadosJSON() {
+            const indexMassa = {
+                cliNome: document.getElementById('f_cli_nome').value,
+                cliEnd: document.getElementById('f_cli_endereco').value,
+                cliCnpj: document.getElementById('f_cli_cnpj').value,
+                cliIe: document.getElementById('f_cli_ie').value,
+                cliTel: document.getElementById('f_cli_telefone').value,
+                cliRespNome: document.getElementById('f_cli_resp_nome').value,
+                cliRespCpf: document.getElementById('f_cli_resp_cpf').value,
+                prodNome: document.getElementById('f_prod_nome').value,
+                prodEnd: document.getElementById('f_prod_endereco').value,
+                prodCnpj: document.getElementById('f_prod_cnpj').value,
+                prodIe: document.getElementById('f_prod_ie').value,
+                prodTel: document.getElementById('f_prod_telefone').value,
+                servInicio: document.getElementById('f_servico_inicio').value,
+                servFim: document.getElementById('f_servico_fim').value,
+                servDesc: document.getElementById('f_servicos_desc').value,
+                emissaoCid: document.getElementById('f_emissao_cidade').value,
+                emissaoDat: document.getElementById('f_emissao_data').value
+            };
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(indexMassa, null, 4));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `BACKUP_ATESTADO_${indexMassa.cliNome.replace(/[^a-zA-Z0-9]/g, "_")}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importarDadosJSON(event) {
+            const arquivoAlvo = event.target.files[0];
+            if (!arquivoAlvo) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const d = JSON.parse(e.target.result);
+                    if (d.cliNome) document.getElementById('f_cli_nome').value = d.cliNome;
+                    if (d.cliEnd) document.getElementById('f_cli_endereco').value = d.cliEnd;
+                    if (d.cliCnpj) document.getElementById('f_cli_cnpj').value = d.cliCnpj;
+                    if (d.cliIe) document.getElementById('f_cli_ie').value = d.cliIe;
+                    if (d.cliTel) document.getElementById('f_cli_telefone').value = d.cliTel;
+                    if (d.cliRespNome) document.getElementById('f_cli_resp_nome').value = d.cliRespNome;
+                    if (d.cliRespCpf) document.getElementById('f_cli_resp_cpf').value = d.cliRespCpf;
+                    if (d.prodNome) document.getElementById('f_prod_nome').value = d.prodNome;
+                    if (d.prodEnd) document.getElementById('f_prod_endereco').value = d.prodEnd;
+                    if (d.prodCnpj) document.getElementById('f_prod_cnpj').value = d.prodCnpj;
+                    if (d.prodIe) document.getElementById('f_prod_ie').value = d.prodIe;
+                    if (d.prodTel) document.getElementById('f_prod_telefone').value = d.prodTel;
+                    if (d.servInicio) document.getElementById('f_servico_inicio').value = d.servInicio;
+                    if (d.servFim) document.getElementById('f_servico_fim').value = d.servFim;
+                    if (d.servDesc) document.getElementById('f_servicos_desc').value = d.servDesc;
+                    if (d.emissaoCid) document.getElementById('f_emissao_cidade').value = d.emissaoCid;
+                    if (d.emissaoDat) document.getElementById('f_emissao_data').value = d.emissaoDat;
+
+                    validarCampoDocumento(document.getElementById('f_cli_cnpj'), 'cnpj');
+                    validarCampoDocumento(document.getElementById('f_prod_cnpj'), 'cnpj');
+                    validarCampoDocumento(document.getElementById('f_cli_resp_cpf'), 'cpf');
+                    alert('Backup restaurado com sucesso!');
+                } catch (err) { alert('Erro de integridade estrutural no arquivo JSON.'); }
+            };
+            reader.readAsText(arquivoAlvo);
+            event.target.value = '';
+        }
+
+        function estruturarEstruturaDocumentoVirtual() {
+            const cliNome = limparTexto(document.getElementById('f_cli_nome').value);
+            const cliEnd = limparTexto(document.getElementById('f_cli_endereco').value);
+            const cliCnpj = limparTexto(document.getElementById('f_cli_cnpj').value);
+            const cliIe = limparTexto(document.getElementById('f_cli_ie').value);
+            const cliTel = limparTexto(document.getElementById('f_cli_telefone').value);
+            const cliRespNome = limparTexto(document.getElementById('f_cli_resp_nome').value);
+            const cliRespCpf = limparTexto(document.getElementById('f_cli_resp_cpf').value);
+
+            const prodNome = limparTexto(document.getElementById('f_prod_nome').value);
+            const prodEnd = limparTexto(document.getElementById('f_prod_endereco').value);
+            const prodCnpj = limparTexto(document.getElementById('f_prod_cnpj').value);
+            const prodIe = limparTexto(document.getElementById('f_prod_ie').value);
+            const prodTel = limparTexto(document.getElementById('f_prod_telefone').value);
+
+            const servInicio = limparTexto(document.getElementById('f_servico_inicio').value);
+            const servFim = limparTexto(document.getElementById('f_servico_fim').value);
+            const servDesc = limparTexto(document.getElementById('f_servicos_desc').value);
+            const cidade = limparTexto(document.getElementById('f_emissao_cidade').value);
+            const data = limparTexto(document.getElementById('f_emissao_data').value);
+
+            const divVirtual = document.createElement('div');
+            divVirtual.innerHTML = `
+                <div class="pdf-wrapper">
+                    <div class="pdf-header">
+                        <h1>Atestado de Capacidade Técnica</h1>
+                    </div>
+                    <div class="pdf-content">
+                        <p>Atestamos para os devidos fins de direito e comprovação técnica junto a quem possa interessar, em especial órgãos públicos ou privados, que a empresa contratada listada abaixo presta/prestou serviços de fornecimento e provimento de internet e infraestrutura de redes de telecomunicações para nossa organização de forma satisfatória.</p>
+                        
+                        <div class="pdf-section-title">1. Dados da Empresa Contratada (Prestadora dos Serviços)</div>
+                        <table class="pdf-table-data">
+                            <tr><td class="pdf-label-cell">Razão Social:</td><td>${prodNome}</td></tr>
+                            <tr><td class="pdf-label-cell">CNPJ:</td><td>${prodCnpj}</td></tr>
+                            <tr><td class="pdf-label-cell">Inscrição Estadual:</td><td>${prodIe}</td></tr>
+                            <tr><td class="pdf-label-cell">Endereço:</td><td>${prodEnd}</td></tr>
+                            <tr><td class="pdf-label-cell">Telefone:</td><td>${prodTel}</td></tr>
+                        </table>
+
+                        <div class="pdf-section-title">2. Dados da Empresa Contratante (Emissora do Atestado)</div>
+                        <table class="pdf-table-data">
+                            <tr><td class="pdf-label-cell">Razão Social:</td><td>${cliNome}</td></tr>
+                            <tr><td class="pdf-label-cell">CNPJ:</td><td>${cliCnpj}</td></tr>
+                            <tr><td class="pdf-label-cell">Inscrição Estadual:</td><td>${cliIe}</td></tr>
+                            <tr><td class="pdf-label-cell">Endereço:</td><td>${cliEnd}</td></tr>
+                            <tr><td class="pdf-label-cell">Telefone:</td><td>${cliTel}</td></tr>
+                        </table>
+
+                        <div class="pdf-section-title">3. Período de Vigência Contratual</div>
+                        <table class="pdf-table-data">
+                            <tr><td class="pdf-label-cell">Data de Início:</td><td>${servInicio}</td></tr>
+                            <tr><td class="pdf-label-cell">Data de Término:</td><td>${servFim}</td></tr>
+                        </table>
+
+                        <div class="pdf-section-title">4. Descrição Detalhada dos Serviços</div>
+                        <p style="text-indent: 0 !important; margin-top: 3px !important;">${servDesc}</p>
+                        
+                        <p>Por ser a expressão fiel da verdade das operações realizadas, firmamos este documento.</p>
+                        
+                        <div class="pdf-emissao">${cidade}, ${data}.</div>
+                    </div>
+                    
+                    <div class="pdf-signature-container">
+                        <div class="pdf-signature-box">
+                            <div class="pdf-sig-line"></div>
+                            <p class="pdf-sig-name">${cliRespNome}</p>
+                            <p class="pdf-sig-sub">CPF: ${cliRespCpf}</p>
+                            <p class="pdf-sig-sub pdf-sig-last">Representante Legal / ${cliNome}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            return { el: divVirtual };
+        }
+
+        function validarFormularioGeral() {
+            const vCnpjCli = validarCNPJ(document.getElementById('f_cli_cnpj').value);
+            const vCnpjProd = validarCNPJ(document.getElementById('f_prod_cnpj').value);
+            const vCpfResp = validarCPF(document.getElementById('f_cli_resp_cpf').value);
+
+            if (!vCnpjCli || !vCnpjProd || !vCpfResp) {
+                alert("Impossível prosseguir: Existem documentos (CPF/CNPJ) inválidos ou não preenchidos no formulário.");
+                return false;
+            }
+            return true;
+        }
+
+        function dispararImpressaoNativa() {
+            if (!validarFormularioGeral()) return;
+
+            const docEstrutura = estruturarEstruturaDocumentoVirtual();
+            const divVirtual = docEstrutura.el;
+
+            divVirtual.classList.add('print-window-active');
+            document.body.appendChild(divVirtual);
+
+            window.print();
+
+            divVirtual.remove();
+        }
+    </script>
+</body>
+</html>
